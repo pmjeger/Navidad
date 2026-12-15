@@ -173,7 +173,7 @@
   </div>
 
   <div id="adminView" class="card admin-card">
-    <h1 style="text-align:center;">🎄 Sorteo Familiar (11)</h1>
+    <h1 style="text-align:center;">🎄 Sorteo Familiar (11) — v6</h1>
     <p class="muted-small">
       Dejha ↔ {Estela, Sofía, Graciela} · Pablo Hernán → {Ana, María Rosa, Irma, Nico, Pablo Mauricio} · Ana ↔ {Pablo Hernán, Pablo Mauricio, María Rosa, Irma, Sofía, Graciela} · Estela ↔ {Graciela, Camila, Dejha, Sofía, Nico, María Rosa}.
     </p>
@@ -197,7 +197,7 @@
     const ANA_SUBCONJUNTO = new Set(["Pablo Hernán", "Pablo Mauricio", "María Rosa", "Irma", "Sofía", "Graciela"]);
     const ESTELA_SUBGRUPO = new Set(["Graciela", "Camila", "Dejha", "Sofía", "Nico", "María Rosa"]);
 
-    const STORAGE_KEY = "sorteo_navidad_final_v2";
+    const STORAGE_KEY = "sorteo_navidad_final_v6";
     let sorteoActual = null;
     let textoParaLeer = "";
 
@@ -220,14 +220,33 @@
 
     function puedeRegalar(giver, receiver) {
       if (giver === receiver) return false;
+
+      // Dejha: ida y vuelta solo dentro de DEJHA_SUBGRUPO
       if (giver === "Dejha" && !DEJHA_SUBGRUPO.has(receiver)) return false;
       if (receiver === "Dejha" && !DEJHA_SUBGRUPO.has(giver)) return false;
+
+      // Pablo Hernán: solo regala dentro de PABLO_HERNAN_DESTINOS
       if (giver === "Pablo Hernán" && !PABLO_HERNAN_DESTINOS.has(receiver)) return false;
+
+      // Ana: ida y vuelta solo dentro de ANA_SUBCONJUNTO
       if (giver === "Ana" && !ANA_SUBCONJUNTO.has(receiver)) return false;
       if (receiver === "Ana" && !ANA_SUBCONJUNTO.has(giver)) return false;
+
+      // Estela: ida y vuelta solo dentro de ESTELA_SUBGRUPO
       if (giver === "Estela" && !ESTELA_SUBGRUPO.has(receiver)) return false;
       if (receiver === "Estela" && !ESTELA_SUBGRUPO.has(giver)) return false;
+
       return true;
+    }
+
+    function esValido(asignacion) {
+      const receptores = new Set();
+      for (const giver of PARTICIPANTES) {
+        const receiver = asignacion[giver];
+        if (!receiver || !puedeRegalar(giver, receiver)) return false;
+        receptores.add(receiver);
+      }
+      return receptores.size === PARTICIPANTES.length;
     }
 
     function shuffle(arr) {
@@ -261,7 +280,11 @@
         }
         return false;
       }
-      return backtrack(0) ? asignacion : null;
+
+      if (backtrack(0) && esValido(asignacion)) {
+        return asignacion;
+      }
+      return null;
     }
 
     function encodeCode(giver, receiver) {
