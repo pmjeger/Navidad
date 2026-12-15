@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Invisible — Navidad</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.65rem;
+      margin: 0 0 14px;
+      color: #111827;
+    }
+    .greeting {
+      font-size: 1.4rem;
+      margin: 0 0 18px;
+      line-height: 1.4;
+    }
+    .winner-box {
+      margin: 16px 0 22px;
+      padding: 26px 16px;
+      border-radius: 16px;
+      background: #fef3c7;
+      border: 3px solid #f59e0b;
+    }
+    .winner-label {
+      font-size: 1.2rem;
+      color: #78350f;
+      display: block;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .winner-name {
+      font-size: 2.35rem;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: -0.5px;
+      word-break: break-word;
+    }
+    .btn-speak {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border-radius: 14px;
+      border: 2px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .btn-speak:active { background: #e5e7eb; }
+    .hint {
+      font-size: 1.05rem;
+      color: #4b5563;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* Estilos Organizador */
+    .admin-card { text-align: left; }
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      background: #111827;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-wa {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .btn-wa.sent {
+      background: #15803d;
+      opacity: 0.72;
+    }
+    .btn-copy {
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: #e5e7eb;
+      color: #1f2937;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .muted-small {
+      font-size: 0.92rem;
+      color: #4b5563;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VISTA PARA CADA FAMILIAR -->
+  <div id="guestView" class="card" style="display:none;">
+    <h1>🎄 Amigo Invisible</h1>
+    <p id="greetingText" class="greeting"></p>
+    <div id="winnerBox" class="winner-box">
+      <span class="winner-label">Te tocó hacerle regalo a:</span>
+      <span id="winnerName" class="winner-name"></span>
+    </div>
+    <button id="speakBtn" class="btn-speak" onclick="leerEnVozAlta()">🔊 Escuchar en voz alta</button>
+    <p class="hint">Ya podés cerrar esta ventana o sacarle captura de pantalla para guardarlo.</p>
+  </div>
+
+  <!-- VISTA PARA EL ORGANIZADOR -->
+  <div id="adminView" class="card admin-card" style="display:none;">
+    <h1 style="text-align:center;">🎄 Sorteo Familiar (11)</h1>
+    <p class="muted-small">
+      Reglas activas: Dejha solo se cruza con Estela, Sofía o Graciela; Pablo Hernán regala a Ana, María Rosa, Irma, Nico o Pablo Mauricio; sin intercambios mutuos.
+    </p>
+    <button class="btn-primary" onclick="nuevoSorteo()">Generar sorteo ciego</button>
+    <div id="linksContainer" style="margin-top: 18px;"></div>
+  </div>
+
+  <script>
+    const PARTICIPANTES = [
+      "Graciela", "Pablo Hernán", "María Rosa", "Irma", "Ana",
+      "Nico", "Camila", "Estela", "Dejha", "Pablo Mauricio", "Sofía"
+    ];
+
+    const DEJHA_PERMITIDOS = new Set(["Estela", "Sofía", "Graciela"]);
+    const PABLO_HERNAN_DESTINOS = new Set(["Ana", "María Rosa", "Irma", "Nico", "Pablo Mauricio"]);
+
+    let textoParaLeer = "";
+
+    function puedeRegalar(giver, receiver) {
+      if (giver === receiver) return false;
+      if (giver === "Dejha" && !DEJHA_PERMITIDOS.has(receiver)) return false;
+      if (receiver === "Dejha" && !DEJHA_PERMITIDOS.has(giver)) return false;
+      if (giver === "Pablo Hernán" && !PABLO_HERNAN_DESTINOS.has(receiver)) return false;
+      return true;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function sortear() {
+      const opciones = {};
+      for (const p of PARTICIPANTES) {
+        opciones[p] = PARTICIPANTES.filter(r => puedeRegalar(p, r));
+      }
+      const orden = [...PARTICIPANTES].sort((a, b) => opciones[a].length - opciones[b].length);
+      const asignacion = {};
+      const usados = new Set();
+
+      function backtrack(idx) {
+        if (idx === orden.length) return true;
+        const giver = orden[idx];
+        for (const receiver of shuffle(opciones[giver])) {
+          if (usados.has(receiver)) continue;
+          if (asignacion[receiver] === giver) continue;
+          asignacion[giver] = receiver;
+          usados.add(receiver);
+          if (backtrack(idx + 1)) return true;
+          delete asignacion[giver];
+          usados.delete(receiver);
+        }
+        return false;
+      }
+      return backtrack(0) ? asignacion : null;
+    }
+
+    function encodeCode(giver, receiver) {
+      const salt = Math.random().toString(36).substring(2, 6);
+      const bytes = new TextEncoder().encode(`${salt}|${giver}|${receiver}`);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeCode(code) {
+      let b64 = code.trim().replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const parts = new TextDecoder().decode(bytes).split("|");
+      if (parts.length !== 3) throw new Error();
+      return { giver: parts[1], receiver: parts[2] };
+    }
+
+    function nuevoSorteo() {
+      const asignacion = sortear();
+      if (!asignacion) {
+        alert("No se encontró combinación válida.");
+        return;
+      }
+      const data = PARTICIPANTES.map(persona => ({
+        persona,
+        codigo: encodeCode(persona, asignacion[persona]),
+        enviado: false
+      }));
+      sessionStorage.setItem("sorteo_navidad_2026_v2", JSON.stringify(data));
+      renderLinks(data);
+    }
+
+    function renderLinks(data) {
+      const container = document.getElementById("linksContainer");
+      container.innerHTML = "";
+      const baseUrl = window.location.origin + window.location.pathname;
+
+      data.forEach((item, index) => {
+        const link = `${baseUrl}?c=${item.codigo}`;
+        const textoWa = `Hola ${item.persona}! Tocá este link azul para ver a quién te tocó hacerle regalo en el Amigo Invisible: ${link}`;
+
+        const row = document.createElement("div");
+        row.className = "row";
+
+        const waBtn = document.createElement("a");
+        waBtn.className = "btn-wa" + (item.enviado ? " sent" : "");
+        waBtn.href = `https://wa.me/?text=${encodeURIComponent(textoWa)}`;
+        waBtn.target = "_blank";
+        waBtn.innerHTML = `<span>Enviar a <strong>${item.persona}</strong></span><span>${item.enviado ? "✓ Enviado" : "WhatsApp"}</span>`;
+        waBtn.onclick = () => {
+          data[index].enviado = true;
+          sessionStorage.setItem("sorteo_navidad_2026_v2", JSON.stringify(data));
+          waBtn.classList.add("sent");
+          waBtn.querySelector("span:last-child").textContent = "✓ Enviado";
+        };
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "btn-copy";
+        copyBtn.textContent = "Copiar";
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(textoWa);
+          copyBtn.textContent = "✓";
+        };
+
+        row.appendChild(waBtn);
+        row.appendChild(copyBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function leerEnVozAlta() {
+      if (!("speechSynthesis" in window) || !textoParaLeer) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(textoParaLeer);
+      u.lang = "es-AR";
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("c");
+
+      if (code) {
+        document.getElementById("guestView").style.display = "block";
+        try {
+          const { giver, receiver } = decodeCode(code);
+          document.getElementById("greetingText").innerHTML = `Hola <strong>${giver}</strong>,`;
+          document.getElementById("winnerName").textContent = receiver;
+          textoParaLeer = `Hola ${giver}. En el amigo invisible te tocó hacerle regalo a ${receiver}.`;
+        } catch {
+          document.getElementById("greetingText").textContent = "Este link está incompleto. Pedile que te lo reenvíen.";
+          document.getElementById("winnerBox").style.display = "none";
+          document.getElementById("speakBtn").style.display = "none";
+        }
+      } else {
+        document.getElementById("adminView").style.display = "block";
+        const saved = sessionStorage.getItem("sorteo_navidad_2026_v2");
+        if (saved) {
+          renderLinks(JSON.parse(saved));
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
