@@ -122,6 +122,43 @@
       color: #4b5563;
       margin-bottom: 14px;
     }
+    .debug-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+    }
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      background: #f9fafb;
+      color: #374151;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #f3f4f6; }
+    .summary-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .summary-box ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .summary-box li {
+      padding: 6px 0;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+    }
+    .summary-box li:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
@@ -146,6 +183,11 @@
     </p>
     <button class="btn-primary" onclick="nuevoSorteo()">Generar sorteo ciego</button>
     <div id="linksContainer" style="margin-top: 18px;"></div>
+
+    <div id="debugSection" class="debug-section" style="display:none;">
+      <button id="toggleSummaryBtn" class="btn-secondary" onclick="toggleResumen()">👁️ Ver resumen del sorteo (modo prueba)</button>
+      <div id="summaryBox" class="summary-box" style="display:none;"></div>
+    </div>
   </div>
 
   <script>
@@ -271,6 +313,36 @@
         row.appendChild(copyBtn);
         container.appendChild(row);
       });
+
+      document.getElementById("debugSection").style.display = "block";
+      const summaryBox = document.getElementById("summaryBox");
+      summaryBox.style.display = "none";
+      summaryBox.innerHTML = "";
+      document.getElementById("toggleSummaryBtn").textContent = "👁️ Ver resumen del sorteo (modo prueba)";
+    }
+
+    function toggleResumen() {
+      const summaryBox = document.getElementById("summaryBox");
+      const btn = document.getElementById("toggleSummaryBtn");
+
+      if (summaryBox.style.display === "block") {
+        summaryBox.style.display = "none";
+        btn.textContent = "👁️ Ver resumen del sorteo (modo prueba)";
+        return;
+      }
+
+      const saved = sessionStorage.getItem("sorteo_navidad_2026_v3");
+      if (!saved) return;
+
+      const data = JSON.parse(saved);
+      const listItems = data.map(item => {
+        const { giver, receiver } = decodeCode(item.codigo);
+        return `<li><span><strong>${giver}</strong></span><span>→ ${receiver}</span></li>`;
+      }).join("");
+
+      summaryBox.innerHTML = `<ul>${listItems}</ul>`;
+      summaryBox.style.display = "block";
+      btn.textContent = "🙈 Ocultar resumen";
     }
 
     function leerEnVozAlta() {
