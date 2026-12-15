@@ -175,7 +175,7 @@
   <div id="adminView" class="card admin-card">
     <h1 style="text-align:center;">🎄 Sorteo Familiar (11)</h1>
     <p class="muted-small">
-      Dejha ↔ {Estela, Sofía, Graciela} · Pablo Hernán → {Ana, María Rosa, Irma, Nico, Pablo Mauricio} · Ana → {Pablo Hernán, Pablo Mauricio, María Rosa, Irma, Sofía, Graciela} (nadie de ese grupo regala a Ana) · Estela ↔ {Graciela, Camila, Dejha, Sofía, Nico, María Rosa}.
+      Dejha ↔ {Estela, Sofía, Graciela} · Pablo Hernán → {Ana, María Rosa, Irma, Nico, Pablo Mauricio} · Ana ↔ {Pablo Hernán, Pablo Mauricio, María Rosa, Irma, Sofía, Graciela} · Estela ↔ {Graciela, Camila, Dejha, Sofía, Nico, María Rosa}.
     </p>
     <button class="btn-primary" onclick="nuevoSorteo()">Generar sorteo ciego</button>
     <div id="linksContainer" style="margin-top: 18px;"></div>
@@ -197,7 +197,7 @@
     const ANA_SUBCONJUNTO = new Set(["Pablo Hernán", "Pablo Mauricio", "María Rosa", "Irma", "Sofía", "Graciela"]);
     const ESTELA_SUBGRUPO = new Set(["Graciela", "Camila", "Dejha", "Sofía", "Nico", "María Rosa"]);
 
-    const STORAGE_KEY = "sorteo_navidad_final";
+    const STORAGE_KEY = "sorteo_navidad_final_v2";
     let sorteoActual = null;
     let textoParaLeer = "";
 
@@ -224,7 +224,7 @@
       if (receiver === "Dejha" && !DEJHA_SUBGRUPO.has(giver)) return false;
       if (giver === "Pablo Hernán" && !PABLO_HERNAN_DESTINOS.has(receiver)) return false;
       if (giver === "Ana" && !ANA_SUBCONJUNTO.has(receiver)) return false;
-      if (receiver === "Ana" && ANA_SUBCONJUNTO.has(giver)) return false;
+      if (receiver === "Ana" && !ANA_SUBCONJUNTO.has(giver)) return false;
       if (giver === "Estela" && !ESTELA_SUBGRUPO.has(receiver)) return false;
       if (receiver === "Estela" && !ESTELA_SUBGRUPO.has(giver)) return false;
       return true;
