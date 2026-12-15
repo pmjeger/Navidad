@@ -83,6 +83,45 @@
       color: #ffffff;
       cursor: pointer;
     }
+    .confirm-box {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      text-align: center;
+    }
+    .confirm-text {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      color: #78350f;
+      line-height: 1.4;
+    }
+    .confirm-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-confirm-yes {
+      flex: 1;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: #dc2626;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-confirm-no {
+      flex: 1;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #374151;
+      cursor: pointer;
+    }
     .row {
       display: flex;
       gap: 8px;
@@ -125,6 +164,25 @@
       margin-top: 20px;
       padding-top: 16px;
       border-top: 1px solid #e5e7eb;
+    }
+    .timer-lock {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 0.92rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #475569;
+      text-align: center;
+      line-height: 1.45;
+    }
+    .timer-countdown {
+      display: block;
+      margin-top: 4px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #1e293b;
+      font-size: 1rem;
     }
     .btn-secondary {
       width: 100%;
@@ -173,15 +231,32 @@
   </div>
 
   <div id="adminView" class="card admin-card">
-    <h1 style="text-align:center;">🎄 Sorteo Familiar (11) — v6</h1>
+    <h1 style="text-align:center;">🎄 Sorteo Familiar (11) — v8</h1>
     <p class="muted-small">
       Dejha ↔ {Estela, Sofía, Graciela} · Pablo Hernán → {Ana, María Rosa, Irma, Nico, Pablo Mauricio} · Ana ↔ {Pablo Hernán, Pablo Mauricio, María Rosa, Irma, Sofía, Graciela} · Estela ↔ {Graciela, Camila, Dejha, Sofía, Nico, María Rosa}.
     </p>
-    <button class="btn-primary" onclick="nuevoSorteo()">Generar sorteo ciego</button>
+
+    <button id="btnStartGenerate" class="btn-primary" onclick="pedirConfirmacion()">Generar sorteo ciego</button>
+
+    <div id="confirmBox" class="confirm-box" style="display:none;">
+      <p class="confirm-text">
+        ⚠️ <strong>¿Estás seguro de que deseas generar un sorteo nuevo?</strong><br>
+        Si ya habías generado uno, se va a sobrescribir el resumen guardado.
+      </p>
+      <div class="confirm-actions">
+        <button class="btn-confirm-yes" onclick="confirmarNuevoSorteo()">Sí, generar</button>
+        <button class="btn-confirm-no" onclick="cancelarConfirmacion()">Cancelar</button>
+      </div>
+    </div>
+
     <div id="linksContainer" style="margin-top: 18px;"></div>
 
     <div id="debugSection" class="debug-section" style="display:none;">
-      <button id="toggleSummaryBtn" class="btn-secondary" onclick="toggleResumen()">👁️ Ver resumen del sorteo</button>
+      <div id="timerBox" class="timer-lock" style="display:none;">
+        🔒 Resumen bloqueado hasta el <strong>25/12/2026 a las 00:00 (ARG)</strong>
+        <span id="countdownText" class="timer-countdown"></span>
+      </div>
+      <button id="toggleSummaryBtn" class="btn-secondary" style="display:none;" onclick="toggleResumen()">👁️ Ver resumen del sorteo</button>
       <div id="summaryBox" class="summary-box" style="display:none;"></div>
     </div>
   </div>
@@ -197,19 +272,23 @@
     const ANA_SUBCONJUNTO = new Set(["Pablo Hernán", "Pablo Mauricio", "María Rosa", "Irma", "Sofía", "Graciela"]);
     const ESTELA_SUBGRUPO = new Set(["Graciela", "Camila", "Dejha", "Sofía", "Nico", "María Rosa"]);
 
-    const STORAGE_KEY = "sorteo_navidad_final_v6";
+    // 25 de diciembre de 2026 a las 00:00:00 hora Argentina (UTC-3)
+    const UNLOCK_TIMESTAMP = new Date("2026-12-25T00:00:00-03:00").getTime();
+
+    const STORAGE_KEY = "sorteo_navidad_final_v8";
     let sorteoActual = null;
     let textoParaLeer = "";
+    let timerInterval = null;
 
     function guardar(data) {
       sorteoActual = data;
-      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
     }
 
     function cargar() {
       if (sorteoActual) return sorteoActual;
       try {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           sorteoActual = JSON.parse(raw);
           return sorteoActual;
@@ -218,24 +297,30 @@
       return null;
     }
 
+    function pedirConfirmacion() {
+      document.getElementById("btnStartGenerate").style.display = "none";
+      document.getElementById("confirmBox").style.display = "block";
+    }
+
+    function cancelarConfirmacion() {
+      document.getElementById("confirmBox").style.display = "none";
+      document.getElementById("btnStartGenerate").style.display = "block";
+    }
+
+    function confirmarNuevoSorteo() {
+      cancelarConfirmacion();
+      nuevoSorteo();
+    }
+
     function puedeRegalar(giver, receiver) {
       if (giver === receiver) return false;
-
-      // Dejha: ida y vuelta solo dentro de DEJHA_SUBGRUPO
       if (giver === "Dejha" && !DEJHA_SUBGRUPO.has(receiver)) return false;
       if (receiver === "Dejha" && !DEJHA_SUBGRUPO.has(giver)) return false;
-
-      // Pablo Hernán: solo regala dentro de PABLO_HERNAN_DESTINOS
       if (giver === "Pablo Hernán" && !PABLO_HERNAN_DESTINOS.has(receiver)) return false;
-
-      // Ana: ida y vuelta solo dentro de ANA_SUBCONJUNTO
       if (giver === "Ana" && !ANA_SUBCONJUNTO.has(receiver)) return false;
       if (receiver === "Ana" && !ANA_SUBCONJUNTO.has(giver)) return false;
-
-      // Estela: ida y vuelta solo dentro de ESTELA_SUBGRUPO
       if (giver === "Estela" && !ESTELA_SUBGRUPO.has(receiver)) return false;
       if (receiver === "Estela" && !ESTELA_SUBGRUPO.has(giver)) return false;
-
       return true;
     }
 
@@ -322,6 +407,43 @@
       renderLinks(data);
     }
 
+    function actualizarEstadoTimer() {
+      const timerBox = document.getElementById("timerBox");
+      const btn = document.getElementById("toggleSummaryBtn");
+      const countdownEl = document.getElementById("countdownText");
+      const restante = UNLOCK_TIMESTAMP - Date.now();
+
+      if (restante <= 0) {
+        timerBox.style.display = "none";
+        btn.style.display = "block";
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        return;
+      }
+
+      timerBox.style.display = "block";
+      btn.style.display = "none";
+
+      const totalSeg = Math.floor(restante / 1000);
+      const dias = Math.floor(totalSeg / 86400);
+      const horas = Math.floor((totalSeg % 86400) / 3600);
+      const mins = Math.floor((totalSeg % 3600) / 60);
+      const segs = totalSeg % 60;
+
+      const pad = n => String(n).padStart(2, "0");
+      countdownEl.textContent = `Faltan ${dias}d ${pad(horas)}h ${pad(mins)}m ${pad(segs)}s`;
+    }
+
+    function iniciarTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      actualizarEstadoTimer();
+      if (Date.now() < UNLOCK_TIMESTAMP) {
+        timerInterval = setInterval(actualizarEstadoTimer, 1000);
+      }
+    }
+
     function renderLinks(data) {
       const container = document.getElementById("linksContainer");
       container.innerHTML = "";
@@ -364,9 +486,12 @@
       summaryBox.style.display = "none";
       summaryBox.innerHTML = "";
       document.getElementById("toggleSummaryBtn").textContent = "👁️ Ver resumen del sorteo";
+      iniciarTimer();
     }
 
     function toggleResumen() {
+      if (Date.now() < UNLOCK_TIMESTAMP) return;
+
       const summaryBox = document.getElementById("summaryBox");
       const btn = document.getElementById("toggleSummaryBtn");
 
