@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amigo Invisible — Prueba Beta</title>
+  <title>Amigo Invisible — Navidad</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -140,18 +140,32 @@
 
   <!-- VISTA PARA EL ORGANIZADOR -->
   <div id="adminView" class="card admin-card" style="display:none;">
-    <h1 style="text-align:center;">🎄 Prueba Beta (3 personas)</h1>
+    <h1 style="text-align:center;">🎄 Sorteo Familiar (11)</h1>
     <p class="muted-small">
-      Prueba con Camila, Sofía y Pablo Mauricio (sin intercambios mutuos).
+      Reglas activas: Dejha solo se cruza con Estela, Sofía o Graciela; Pablo Hernán regala a Ana, María Rosa, Irma, Nico o Pablo Mauricio.
     </p>
     <button class="btn-primary" onclick="nuevoSorteo()">Generar sorteo ciego</button>
     <div id="linksContainer" style="margin-top: 18px;"></div>
   </div>
 
   <script>
-    const PARTICIPANTES = ["Camila", "Sofía", "Pablo Mauricio"];
+    const PARTICIPANTES = [
+      "Graciela", "Pablo Hernán", "María Rosa", "Irma", "Ana",
+      "Nico", "Camila", "Estela", "Dejha", "Pablo Mauricio", "Sofía"
+    ];
+
+    const DEJHA_PERMITIDOS = new Set(["Estela", "Sofía", "Graciela"]);
+    const PABLO_HERNAN_DESTINOS = new Set(["Ana", "María Rosa", "Irma", "Nico", "Pablo Mauricio"]);
 
     let textoParaLeer = "";
+
+    function puedeRegalar(giver, receiver) {
+      if (giver === receiver) return false;
+      if (giver === "Dejha" && !DEJHA_PERMITIDOS.has(receiver)) return false;
+      if (receiver === "Dejha" && !DEJHA_PERMITIDOS.has(giver)) return false;
+      if (giver === "Pablo Hernán" && !PABLO_HERNAN_DESTINOS.has(receiver)) return false;
+      return true;
+    }
 
     function shuffle(arr) {
       const a = [...arr];
@@ -163,16 +177,19 @@
     }
 
     function sortear() {
+      const opciones = {};
+      for (const p of PARTICIPANTES) {
+        opciones[p] = PARTICIPANTES.filter(r => puedeRegalar(p, r));
+      }
+      const orden = [...PARTICIPANTES].sort((a, b) => opciones[a].length - opciones[b].length);
       const asignacion = {};
       const usados = new Set();
 
       function backtrack(idx) {
-        if (idx === PARTICIPANTES.length) return true;
-        const giver = PARTICIPANTES[idx];
-        for (const receiver of shuffle(PARTICIPANTES)) {
-          if (receiver === giver) continue;
+        if (idx === orden.length) return true;
+        const giver = orden[idx];
+        for (const receiver of shuffle(opciones[giver])) {
           if (usados.has(receiver)) continue;
-          if (asignacion[receiver] === giver) continue;
           asignacion[giver] = receiver;
           usados.add(receiver);
           if (backtrack(idx + 1)) return true;
@@ -214,7 +231,7 @@
         codigo: encodeCode(persona, asignacion[persona]),
         enviado: false
       }));
-      sessionStorage.setItem("sorteo_navidad_beta_2026", JSON.stringify(data));
+      sessionStorage.setItem("sorteo_navidad_2026_v3", JSON.stringify(data));
       renderLinks(data);
     }
 
@@ -237,7 +254,7 @@
         waBtn.innerHTML = `<span>Enviar a <strong>${item.persona}</strong></span><span>${item.enviado ? "✓ Enviado" : "WhatsApp"}</span>`;
         waBtn.onclick = () => {
           data[index].enviado = true;
-          sessionStorage.setItem("sorteo_navidad_beta_2026", JSON.stringify(data));
+          sessionStorage.setItem("sorteo_navidad_2026_v3", JSON.stringify(data));
           waBtn.classList.add("sent");
           waBtn.querySelector("span:last-child").textContent = "✓ Enviado";
         };
@@ -283,7 +300,7 @@
         }
       } else {
         document.getElementById("adminView").style.display = "block";
-        const saved = sessionStorage.getItem("sorteo_navidad_beta_2026");
+        const saved = sessionStorage.getItem("sorteo_navidad_2026_v3");
         if (saved) {
           renderLinks(JSON.parse(saved));
         }
